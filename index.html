@@ -38,6 +38,8 @@ textarea{box-sizing:border-box;width:100%;font:inherit;padding:8px;background:#f
 @keyframes flip{from{transform:rotateY(90deg) translateY(-12px)}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}}
 #history{white-space:pre-line;margin:8px 0}#board li{margin:4px 0}#board .won{color:#ffd35a;font-weight:700}
+#pageText{min-height:110px;background:#fff6e0;color:#222;padding:12px}
+#run{width:100%;height:auto;aspect-ratio:5/2;background:#0d1230;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -68,6 +70,10 @@ textarea{box-sizing:border-box;width:100%;font:inherit;padding:8px;background:#f
 <div id="toast" role="status"></div>
 <div id="gate" hidden><p>Приложение заработает в 2027 году</p><div id="timer" role="timer"></div></div>
 <button id="music">Включить музыку</button>
+<button class="spot" id="openBook" style="left:23%;top:72%;width:11%;height:6%" aria-label="Анекдоты про Штирлица" hidden></button>
+<button class="spot" id="openGame" style="left:80%;top:73%;width:17%;height:17%" aria-label="Игровой автомат" hidden></button>
+<dialog id="bookBox"><div id="pageText"></div><div id="pageNo"></div><button id="prev">Назад</button><button id="nextPage">Дальше</button><button id="bookClose">Закрыть</button></dialog>
+<dialog id="gameBox"><div id="score"></div><canvas id="run" width="300" height="120" aria-label="Тапни, чтобы прыгнуть"></canvas><button id="jump">Прыжок</button><button id="gameClose">Закрыть</button></dialog>
 <button id="back" hidden>На улицу</button>
 </main>
 <script>
@@ -153,6 +159,30 @@ function clock(cx,cy){
   R(cx-17,cy+22,34,12,'#2a160e');x.fillStyle='#ffd35a';x.font='bold 10px monospace';x.textAlign='center';
   x.fillText(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'),cx,cy+31);
 }
+function graffiti(a,b){
+  x.save();x.translate(a,b);x.strokeStyle='#14141c';x.lineWidth=1.4;x.beginPath();
+  const line=p=>{x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1])};
+  line([8,8,11,1,16,2,18,8,15,13,10,13,8,8]); // капюшон
+  line([8,8,2,13,3,18,6,16,6,26,14,25,13,16,17,19,19,17,15,13]); // тело и руки
+  line([8,26,7,32,9,34,10,26]);line([11,26,12,35,14,34,13,25]); // ноги
+  line([0,6,3,8]);line([0,10,3,10]);line([21,4,19,6]);line([21,9,19,9]);
+  x.stroke();x.restore();
+}
+function arcade(a,b){
+  R(a,b,22,46,'#5b2a86');R(a-1,b-7,24,8,'#ffd35a');R(a+3,b+4,16,14,'#0d1230');
+  R(a+5,b+12,3,5,'#7dff8a');R(a+13,b+14,2,3,'#ff5a7a');R(a+3,b+17,16,1,'#cdd6ff');
+  R(a-2,b+22,26,5,'#3a1a5a');R(a+5,b+19,2,4,'#ff5a5a');R(a+13,b+23,3,2,'#5ad1ff');R(a+9,b+32,4,8,'#14141c');
+}
+function guest(a,b){
+  R(a+3,b,12,5,'#14141c');R(a+4,b+5,10,10,'#e8b592');R(a+5,b+7,3,2,'#14141c');R(a+10,b+7,3,2,'#14141c');R(a+7,b+12,4,1,'#8a4a40');
+  R(a,b+15,18,20,'#2e2e38');R(a+6,b+16,1,8,'#ffd35a');R(a+11,b+16,1,8,'#ffd35a');R(a+8,b+23,3,3,'#ffd35a');
+  R(a-3,b+17,4,16,'#2e2e38');R(a+17,b+17,4,16,'#2e2e38');R(a+18,b+28,5,7,'#c98a2e');
+  R(a+2,b+35,6,12,'#33415c');R(a+10,b+35,6,12,'#33415c');R(a,b+46,8,4,'#eee');R(a+10,b+46,8,4,'#eee');
+}
+function book(a,b){
+  R(a,b,14,10,'#a8324a');R(a+1,b+1,12,7,'#fff6e0');R(a+7,b,1,10,'#6b1f30');
+  for(let i=0;i<3;i++){R(a+2,b+2+i*2,4,1,'#888');R(a+9,b+2+i*2,3,1,'#888')}
+}
 function street(){
   R(0,0,180,120,'#0d1230');R(0,120,180,60,'#1b2350');R(0,180,180,50,'#2c3670');
   for(let i=0;i<40;i++)R((i*71)%180,(i*37)%140,1,1,'#cdd6ff');
@@ -173,10 +203,10 @@ function street(){
   x.fillStyle='#ffd35a';x.font='bold 10px monospace';x.textAlign='center';x.fillText('SALOON',135,167);
   R(96,184,78,6,'#7a4a26');garland(96,190,77);
   R(99,190,3,42,'#5a3520');R(168,190,3,42,'#5a3520');
-  win(105,200);win(147,200);R(126,200,18,32,'#2a160e');R(127,207,7,17,'#c98d50');R(136,207,7,17,'#c98d50');
+  win(105,200);graffiti(147,196);R(126,200,18,32,'#2a160e');R(127,207,7,17,'#c98d50');R(136,207,7,17,'#c98d50');
   drift(12,234,22,11);drift(84,233,15,8);drift(170,236,24,13);drift(20,300,34,14);drift(165,312,40,18);
   x.save();x.translate(91,286);x.scale(1.4,1.4);tree(0,0);x.restore();drift(91,290,27,7);
-  snowman(20,292);mailbox(48,268);
+  snowman(20,292);mailbox(48,268);arcade(148,246);
   const p=Math.sin(t/90)*38;
   dog(90+p+22,314,Math.cos(t/90)>0?1:-1,'#d99a4e','#8a5a36');
   dog(90+p-14,310,Math.cos(t/90)>0?1:-1,'#f4f1ea','#4a3a34');
@@ -202,7 +232,7 @@ function house(){
   x.restore();
   if(hug)for(let i=0;i<3;i++){const up=((Date.now()-hug.at)/40+i*14)%42,hx=80+i*12,hy=196-up|0;
     R(hx,hy,3,3,'#ff5a7a');R(hx+4,hy,3,3,'#ff5a7a');R(hx,hy+2,7,2,'#ff5a7a');R(hx+2,hy+4,3,2,'#ff5a7a')}
-  R(56,260,76,10,'#3a8080');
+  R(56,260,76,10,'#3a8080');book(45,238);
 }
 
 function saloon(){
@@ -215,6 +245,8 @@ function saloon(){
   R(10,190,160,8,'#c98d50');R(16,198,148,48,'#8d5a32');for(let a=30;a<164;a+=22)R(a,204,2,36,'#6b4228');
   R(72,152,36,10,'#3f2014');R(80,142,20,12,'#3f2014');R(82,162,16,14,'#f2c29b');R(85,166,2,2,'#222');R(93,166,2,2,'#222');R(83,172,14,3,'#4a2a1c');R(76,176,28,14,'#eee');
   for(const a of[42,126]){R(a,268,22,6,'#c98d50');R(a+9,274,4,28,'#3f2014')}
+  guest(128,222);
+  x.fillStyle='#fff6e0';x.font='bold 7px monospace';x.textAlign='center';x.fillText('FRIENDLY THUG',137,218);
 }
 
 const draw={street,house,saloon};
@@ -226,6 +258,8 @@ function go(s){
   back.hidden=s==='street';
   const mine=tg?.initDataUnsafe?.user?.id===605413041?'boy':'girl';
   for(const id of['girl','boy'])document.getElementById(id).hidden=s!=='house'||id===mine;
+  document.getElementById('openBook').hidden=s!=='house';
+  document.getElementById('openGame').hidden=s!=='street';
   hug=null;document.getElementById('toast').textContent='';
   document.getElementById('cat').hidden=s!=='house';
   for(const id of['play','prizes'])document.getElementById(id).hidden=s!=='saloon';
@@ -426,7 +460,7 @@ function tick(){
 }
 if(locked()){
   scene='gate';title.textContent='Скоро Новый год!';
-  for(const id of['house','saloon','mail'])$(id).hidden=true;
+  for(const id of['house','saloon','mail','openGame'])$(id).hidden=true;
   $('gate').hidden=false;tick();
   const timer=setInterval(()=>{
     tick();
@@ -458,6 +492,62 @@ $('music').onclick=()=>music(!playing);
 // браузер разрешает звук только после касания
 document.addEventListener('click',e=>{if(e.target!==$('music'))music(true)},{once:true});
 document.addEventListener('visibilitychange',()=>document.hidden?band?.suspend():band?.resume());
+
+// КНИГА
+const JOKES=[
+'Штирлиц шёл по лесу и увидел на дереве глаза. «Дупло», — подумал Штирлиц. «Сам ты дупло», — подумал дятел.',
+'Штирлиц топил печь. Через полчаса печь утонула.',
+'Штирлиц стрелял вслепую. Слепая бегала и кричала.',
+'Штирлиц выстрелил в упор. Упор упал.',
+'Штирлиц склонился над картой. Его неудержимо рвало на родину.',
+'Штирлиц погладил кошку. Кошка сдохла. «Странно», — подумал Штирлиц и на всякий случай погладил её ещё раз, уже холодным утюгом.',
+'За Штирлицем шли два хвоста. «Пора стричься», — подумал Штирлиц.',
+'Штирлиц увидел, что из окна дуло. Штирлиц закрыл окно, дуло исчезло.',
+'Мюллер спросил: «Штирлиц, где вы были в тридцать восьмом?» «В тридцать восьмом квартиры не было», — ответил Штирлиц.',
+'Штирлиц бежал скачками. Качки отставали.',
+'Штирлиц всю ночь топил камин. На утро камин всплыл.'
+];
+let page=0;
+function turn(n){
+  page=Math.max(0,Math.min(JOKES.length-1,n));
+  $('pageText').textContent=JOKES[page];$('pageNo').textContent='Страница '+(page+1)+' из '+JOKES.length;
+  $('prev').disabled=page===0;$('nextPage').disabled=page===JOKES.length-1;
+}
+$('openBook').onclick=()=>{turn(page);$('bookBox').showModal()};
+$('prev').onclick=()=>turn(page-1);$('nextPage').onclick=()=>turn(page+1);
+$('bookClose').onclick=()=>$('bookBox').close();
+
+// АВТОМАТ: Медкид прыгает через альтушек
+const gx=$('run').getContext('2d');
+const P=(a,b,w,h,c)=>{gx.fillStyle=c;gx.fillRect(a|0,b|0,w,h)};
+let game,raf;
+function reset(){game={y:0,v:0,items:[320],speed:150,score:0,over:false,last:performance.now()}}
+function hero(a,b){P(a+3,b,12,5,'#d92f45');P(a+12,b+3,6,2,'#d92f45');P(a+4,b+5,10,8,'#e8b592');P(a+10,b+7,2,2,'#111');P(a+2,b+13,14,13,'#eee');P(a+7,b+16,4,8,'#d92f45');P(a+5,b+18,8,4,'#d92f45');P(a+4,b+26,4,6,'#33415c');P(a+11,b+26,4,6,'#33415c')}
+function alt(a,b){P(a+1,b,12,5,'#14141c');P(a,b+4,3,12,'#14141c');P(a+11,b+4,3,12,'#c84bd8');P(a+3,b+4,8,8,'#f2c29b');P(a+4,b+7,2,2,'#111');P(a+8,b+7,2,2,'#111');P(a+2,b+12,10,9,'#14141c');P(a+4,b+14,6,1,'#c84bd8');P(a+3,b+21,3,7,'#555');P(a+8,b+21,3,7,'#555')}
+function frame(now){
+  const g=game,dt=Math.min(.033,(now-g.last)/1000);g.last=now;
+  if(!g.over){
+    g.v-=900*dt;g.y=Math.max(0,g.y+g.v*dt);
+    g.speed+=4*dt;g.score+=dt*10;
+    g.items=g.items.map(i=>i-g.speed*dt).filter(i=>i>-20);
+    if(g.items.at(-1)===undefined||g.items.at(-1)<170-Math.random()*90)g.items.push(320+Math.random()*80);
+    if(g.items.some(i=>i<40&&i+12>27&&g.y<24))over(g);
+  }
+  P(0,0,300,120,'#0d1230');P(0,102,300,2,'#dfe8fb');
+  for(const i of g.items)alt(i,74);
+  hero(24,70-g.y);
+  if(g.over){gx.fillStyle='#ffd35a';gx.font='bold 14px monospace';gx.textAlign='center';gx.fillText('Тапни, чтобы начать заново',150,40)}
+  $('score').textContent='Счёт: '+(g.score|0)+' · Рекорд: '+Math.max(g.score|0,best());
+  raf=requestAnimationFrame(frame);
+}
+function best(){try{return Number(localStorage.getItem('best'))||0}catch{return 0}}
+function over(g){g.over=true;try{localStorage.setItem('best',Math.max(g.score|0,best()))}catch{}}
+function jump(){if(game.over)return reset();if(game.y===0)game.v=300}
+$('openGame').onclick=()=>{reset();$('gameBox').showModal();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)};
+$('run').onpointerdown=jump;$('jump').onpointerdown=jump;
+$('jump').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();jump()}};
+$('gameClose').onclick=()=>$('gameBox').close();
+$('gameBox').addEventListener('close',()=>cancelAnimationFrame(raf));
 
 function loop(){
   if(!calm)t++;
