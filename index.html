@@ -37,7 +37,7 @@ textarea{box-sizing:border-box;width:100%;font:inherit;padding:8px;background:#f
 .card.red{color:#c22e40}
 @keyframes flip{from{transform:rotateY(90deg) translateY(-12px)}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}}
-#board li{margin:4px 0}#board .won{color:#ffd35a;font-weight:700}
+#history{white-space:pre-line;margin:8px 0}#board li{margin:4px 0}#board .won{color:#ffd35a;font-weight:700}
 </style>
 </head>
 <body>
@@ -331,6 +331,7 @@ async function deal(replay){
   const log=load('poker');log[today()]=res;
   try{localStorage.setItem('poker',JSON.stringify(log))}catch{}
   $('deal').hidden=true;
+  if(!replay)api('/wins',{log}).catch(()=>{}); // если нет связи, отправится при открытии доски
   const steps=[['Твои карты…','hand',0,2],['Флоп…','table',2,5],['Тёрн…','table',5,6],['Ривер…','table',6,7]];
   for(const [text,row,a,b] of steps){
     if(!replay)$('say').textContent=text;
@@ -352,9 +353,11 @@ $('shut').onclick=()=>$('board').close();
 $('prizes').onclick=()=>{
   const log=load('poker'),li=t=>{const e=document.createElement('li');e.textContent=t;return e};
   $('list').replaceChildren(...HANDS.map((h,i)=>{const e=li(h+': '+PRIZES[i]);if(log[today()]===i)e.className='won';return e}));
-  const wins=Object.entries(log).filter(([,v])=>v).reverse();
-  $('history').textContent=wins.length?'Мои выигрыши: '+wins.map(([d,v])=>d+' '+PRIZES[v]).join('; '):'Выигрышей пока нет.';
+  $('history').textContent='Загружаю выигрыши…';
   $('board').showModal();
+  api('/wins',{log}).then(({wins})=>{
+    $('history').textContent=wins.length?wins.map(w=>w.date+' · '+w.name+': '+PRIZES[w.res]).join('\n'):'Выигрышей пока нет.';
+  }).catch(e=>{$('history').textContent=e instanceof TypeError?'Нет связи: общие выигрыши не загрузились.':e.message});
 };
 
 // КОШКА: мяуканье и мурлыканье синтезируются в браузере
