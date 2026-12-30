@@ -20,6 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer;position:absolute}
 #gate{position:absolute;top:30%;left:6%;right:6%;text-align:center;background:#2a1a3edd;border:3px solid #ffd35a;padding:12px}
 #gate p{margin:0 0 8px;font-size:clamp(17px,5vw,24px)}
 #timer{font-size:clamp(26px,9vw,40px);color:#ffd35a}
+#music{right:3%;top:11%;background:#2a1a3e;border:2px solid #ffd35a;padding:4px 8px;font-size:14px}
 #title{position:absolute;top:5%;width:100%;text-align:center;font-size:clamp(20px,7vw,32px);margin:0;text-shadow:3px 3px #a8324a}
 #back{left:4%;bottom:4%;background:#a8324a;border:3px solid #fff6e0;padding:8px 16px}
 [hidden]{display:none!important}
@@ -66,6 +67,7 @@ textarea{box-sizing:border-box;width:100%;font:inherit;padding:8px;background:#f
 <button class="spot" id="boy" style="left:54%;top:61%;width:17%;height:21%" aria-label="Обнять Серёжу" hidden></button>
 <div id="toast" role="status"></div>
 <div id="gate" hidden><p>Приложение заработает в 2027 году</p><div id="timer" role="timer"></div></div>
+<button id="music">Включить музыку</button>
 <button id="back" hidden>На улицу</button>
 </main>
 <script>
@@ -222,7 +224,8 @@ function go(s){
   title.textContent=titles[s];
   for(const id of['house','saloon','mail'])document.getElementById(id).hidden=s!=='street';
   back.hidden=s==='street';
-  for(const id of['girl','boy'])document.getElementById(id).hidden=s!=='house';
+  const mine=tg?.initDataUnsafe?.user?.id===605413041?'boy':'girl';
+  for(const id of['girl','boy'])document.getElementById(id).hidden=s!=='house'||id===mine;
   hug=null;document.getElementById('toast').textContent='';
   document.getElementById('cat').hidden=s!=='house';
   for(const id of['play','prizes'])document.getElementById(id).hidden=s!=='saloon';
@@ -427,6 +430,31 @@ if(locked()){
     if(!locked()){clearInterval(timer);$('gate').hidden=true;go('street')}
   },500);
 }
+
+// МУЗЫКА: припев Jingle Bells (1857), играет браузер
+const NOTES={C:262,D:294,E:330,F:349,G:392};
+const TUNE='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
+let band,playing=false,next;
+function song(){
+  let at=band.currentTime+.05;
+  for(const n of TUNE.split(' ')){
+    const len=Number(n.slice(1))*.28,o=band.createOscillator(),g=band.createGain();
+    o.type='triangle';o.frequency.value=NOTES[n[0]]*2;
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.12,at+.02);g.gain.exponentialRampToValueAtTime(.001,at+len*.95);
+    o.connect(g).connect(band.destination);o.start(at);o.stop(at+len);
+    at+=len;
+  }
+  next=setTimeout(song,(at-band.currentTime+1)*1000);
+}
+function music(on){
+  playing=on;clearTimeout(next);band?.close();band=null;
+  if(on){band=new (window.AudioContext||window.webkitAudioContext)();band.resume();song()}
+  $('music').textContent=on?'Выключить музыку':'Включить музыку';
+}
+$('music').onclick=()=>music(!playing);
+// браузер разрешает звук только после касания
+document.addEventListener('click',e=>{if(e.target!==$('music'))music(true)},{once:true});
+document.addEventListener('visibilitychange',()=>document.hidden?band?.suspend():band?.resume());
 
 function loop(){
   if(!calm)t++;
